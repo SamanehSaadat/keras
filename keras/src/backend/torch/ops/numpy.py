@@ -620,16 +620,6 @@ def bartlett(x):
     return torch.signal.windows.bartlett(x)
 
 
-def hamming(x):
-    x = convert_to_tensor(x)
-    return torch.signal.windows.hamming(x)
-
-
-def hanning(x):
-    x = convert_to_tensor(x)
-    return torch.signal.windows.hann(x)
-
-
 def heaviside(x1, x2):
     x1 = convert_to_tensor(x1)
     x2 = convert_to_tensor(x2)
@@ -728,11 +718,6 @@ def bitwise_right_shift(x, y):
 
 def right_shift(x, y):
     return bitwise_right_shift(x, y)
-
-
-def blackman(x):
-    x = convert_to_tensor(x)
-    return torch.signal.windows.blackman(x)
 
 
 def broadcast_to(x, shape):
