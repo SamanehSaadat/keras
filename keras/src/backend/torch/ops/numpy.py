@@ -1526,10 +1526,11 @@ def nanargmax(x, axis=None, keepdims=False):
     if not torch.is_floating_point(x):
         return argmax(x, axis=axis, keepdims=keepdims)
 
-    x_clean = torch.where(torch.isnan(x), float("-inf"), x)
+    nan_mask = torch.isnan(x)
+    x_clean = torch.where(nan_mask, float("-inf"), x)
 
     return torch.where(
-        torch.isnan(x).all(dim=axis, keepdim=keepdims),
+        nan_mask.all(dim=axis, keepdim=keepdims),
         torch.tensor(-1, dtype=torch.int32, device=get_device()),
         argmax(x_clean, axis=axis, keepdims=keepdims),
     )
@@ -1541,10 +1542,11 @@ def nanargmin(x, axis=None, keepdims=False):
     if not torch.is_floating_point(x):
         return argmin(x, axis=axis, keepdims=keepdims)
 
-    x_clean = torch.where(torch.isnan(x), float("inf"), x)
+    nan_mask = torch.isnan(x)
+    x_clean = torch.where(nan_mask, float("inf"), x)
 
     return torch.where(
-        torch.isnan(x).all(dim=axis, keepdim=keepdims),
+        nan_mask.all(dim=axis, keepdim=keepdims),
         torch.tensor(-1, dtype=torch.int32, device=get_device()),
         argmin(x_clean, axis=axis, keepdims=keepdims),
     )
@@ -1568,11 +1570,12 @@ def nanmax(x, axis=None, keepdims=False):
     if axis == () or axis == []:
         return x
 
-    x_clean = torch.where(torch.isnan(x), float("-inf"), x)
+    nan_mask = torch.isnan(x)
+    x_clean = torch.where(nan_mask, float("-inf"), x)
     out = torch.amax(x_clean, dim=axis, keepdim=keepdims)
 
     return torch.where(
-        torch.isnan(x).all(dim=axis, keepdim=keepdims),
+        nan_mask.all(dim=axis, keepdim=keepdims),
         torch.tensor(float("nan"), dtype=x.dtype, device=get_device()),
         out,
     )
@@ -1605,11 +1608,12 @@ def nanmin(x, axis=None, keepdims=False):
     if axis == () or axis == []:
         return x
 
-    x_clean = torch.where(torch.isnan(x), float("inf"), x)
+    nan_mask = torch.isnan(x)
+    x_clean = torch.where(nan_mask, float("inf"), x)
     out = torch.amin(x_clean, dim=axis, keepdim=keepdims)
 
     return torch.where(
-        torch.isnan(x).all(dim=axis, keepdim=keepdims),
+        nan_mask.all(dim=axis, keepdim=keepdims),
         torch.tensor(float("nan"), dtype=x.dtype, device=get_device()),
         out,
     )

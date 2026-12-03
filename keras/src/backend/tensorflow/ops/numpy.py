@@ -2376,12 +2376,16 @@ def nanargmin(x, axis=None, keepdims=False):
 
 
 def nancumsum(x, axis=None, dtype=None):
-    x = nan_to_num(x, posinf=float("inf"), neginf=float("-inf"))
+    x = convert_to_tensor(x)
+    if x.dtype.is_floating:
+        x = tf.where(tf.math.is_nan(x), tf.zeros((), dtype=x.dtype), x)
     return cumsum(x, axis=axis, dtype=dtype)
 
 
 def nancumprod(x, axis=None, dtype=None):
-    x = nan_to_num(x, nan=1.0, posinf=float("inf"), neginf=float("-inf"))
+    x = convert_to_tensor(x)
+    if x.dtype.is_floating:
+        x = tf.where(tf.math.is_nan(x), tf.ones((), dtype=x.dtype), x)
     return cumprod(x, axis=axis, dtype=dtype)
 
 
@@ -2394,12 +2398,11 @@ def nanmax(x, axis=None, keepdims=False):
             return tf.reduce_any(x, axis=axis, keepdims=keepdims)
         return tf.reduce_max(x, axis=axis, keepdims=keepdims)
 
-    x_clean = tf.where(
-        tf.math.is_nan(x), tf.constant(float("-inf"), dtype=x.dtype), x
-    )
+    nan_mask = tf.math.is_nan(x)
+    x_clean = tf.where(nan_mask, tf.constant(float("-inf"), dtype=x.dtype), x)
 
     return tf.where(
-        tf.reduce_all(tf.math.is_nan(x), axis=axis, keepdims=keepdims),
+        tf.reduce_all(nan_mask, axis=axis, keepdims=keepdims),
         tf.constant(float("nan"), dtype=x.dtype),
         tf.reduce_max(x_clean, axis=axis, keepdims=keepdims),
     )
@@ -2442,12 +2445,11 @@ def nanmin(x, axis=None, keepdims=False):
             return tf.reduce_all(x, axis=axis, keepdims=keepdims)
         return tf.reduce_min(x, axis=axis, keepdims=keepdims)
 
-    x_clean = tf.where(
-        tf.math.is_nan(x), tf.constant(float("inf"), dtype=x.dtype), x
-    )
+    nan_mask = tf.math.is_nan(x)
+    x_clean = tf.where(nan_mask, tf.constant(float("inf"), dtype=x.dtype), x)
 
     return tf.where(
-        tf.reduce_all(tf.math.is_nan(x), axis=axis, keepdims=keepdims),
+        tf.reduce_all(nan_mask, axis=axis, keepdims=keepdims),
         tf.constant(float("nan"), dtype=x.dtype),
         tf.reduce_min(x_clean, axis=axis, keepdims=keepdims),
     )
