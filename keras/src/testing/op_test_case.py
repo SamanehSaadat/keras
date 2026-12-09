@@ -617,8 +617,11 @@ _SYMBOLIC_ONLY_TESTS = (
 def _with_backend_agnostic_ops(test):
     @functools.wraps(test)
     def wrapper(self, *args, **kwargs):
+        self.addCleanup(
+            config._set_use_backend_agnostic_ops,
+            config._use_backend_agnostic_ops(),
+        )
         config._set_use_backend_agnostic_ops(True)
-        self.addCleanup(config._set_use_backend_agnostic_ops, False)
         return test(self, *args, **kwargs)
 
     return wrapper
