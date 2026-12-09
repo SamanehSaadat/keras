@@ -129,10 +129,10 @@ class OpTest(TestCase):
     `CreationOpTest`, for an op without array inputs, adds one
     `test_input_dtypes` that checks every case. `IntxOpTest` adds `test_intx`
     for an op whose integer outputs use `keras.config.intx()`.
-    With `has_backend_agnostic`, every test that runs the op, i.e. all but
-    `test_symbolic_static`, `test_symbolic_dynamic` and `test_serialization`,
-    gets a `<test>_backend_agnostic` copy that runs it with the
-    backend-agnostic implementation.
+    With `has_backend_agnostic`, every test but `test_symbolic_dynamic` and
+    `test_serialization`, which would repeat `test_symbolic_static` and
+    `test_functional_model`, gets a `<test>_backend_agnostic` copy that runs
+    it with the backend-agnostic implementation.
     Subclass one of them, or `OpTest` for an op that fits neither. Every
     test of a subclass carries the `op_test` mark: `pytest -m op_test`.
 
@@ -180,14 +180,16 @@ class OpTest(TestCase):
                 setattr(cls, name, staticmethod(fn))
         if cls.has_backend_agnostic:
             for name in dir(cls):
+                copy_name = f"{name}_backend_agnostic"
                 if (
                     name.startswith("test_")
                     and not name.endswith("_backend_agnostic")
-                    and not name.startswith(_SYMBOLIC_ONLY_TESTS)
+                    and name not in _SKIPPED_BACKEND_AGNOSTIC_TESTS
+                    and copy_name not in cls.__dict__
                 ):
                     setattr(
                         cls,
-                        f"{name}_backend_agnostic",
+                        copy_name,
                         _with_backend_agnostic_ops(getattr(cls, name)),
                     )
 
@@ -606,9 +608,8 @@ class IntxOpTest:
                 self.assertEqual(dtype, "int64", _describe(inputs, kwargs))
 
 
-# Tests that don't depend on the implementation of the op.
-_SYMBOLIC_ONLY_TESTS = (
-    "test_symbolic_static",
+# Tests whose backend-agnostic copy would repeat another test.
+_SKIPPED_BACKEND_AGNOSTIC_TESTS = (
     "test_symbolic_dynamic",
     "test_serialization",
 )
