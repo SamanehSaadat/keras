@@ -129,6 +129,10 @@ class OpTest(TestCase):
     `CreationOpTest`, for an op without array inputs, adds one
     `test_input_dtypes` that checks every case. `IntxOpTest` adds `test_intx`
     for an op whose integer outputs use `keras.config.intx()`.
+    With `has_backend_agnostic`, every test that runs the op, i.e. all but
+    `test_symbolic_static`, `test_symbolic_dynamic` and `test_serialization`,
+    gets a `<test>_backend_agnostic` copy that runs it with the
+    backend-agnostic implementation.
     Subclass one of them, or `OpTest` for an op that fits neither. Every
     test of a subclass carries the `op_test` mark: `pytest -m op_test`.
 
@@ -148,6 +152,7 @@ class OpTest(TestCase):
         atol: Absolute tolerance of the eager tests.
         rtol: Relative tolerance of the eager tests.
         run_dynamic_shape_checks: Disable for ops that need static sizes.
+        has_backend_agnostic: Also test the backend-agnostic implementation.
     """
 
     __test__ = False  # Not collected by pytest; subclasses that set `op` are.
@@ -162,6 +167,7 @@ class OpTest(TestCase):
     atol = 1e-6
     rtol = 1e-6
     run_dynamic_shape_checks = True
+    has_backend_agnostic = False
 
     def __init_subclass__(cls, **class_kwargs):
         super().__init_subclass__(**class_kwargs)
@@ -172,6 +178,18 @@ class OpTest(TestCase):
                 # A function stored on a class binds `self` when read from
                 # an instance; `staticmethod` keeps `self.op` a plain call.
                 setattr(cls, name, staticmethod(fn))
+        if cls.has_backend_agnostic:
+            for name in dir(cls):
+                if (
+                    name.startswith("test_")
+                    and not name.endswith("_backend_agnostic")
+                    and not name.startswith(_SYMBOLIC_ONLY_TESTS)
+                ):
+                    setattr(
+                        cls,
+                        f"{name}_backend_agnostic",
+                        _with_backend_agnostic_ops(getattr(cls, name)),
+                    )
 
     def _cases(self):
         return self.cases or {"": (self.inputs, self.kwargs)}
@@ -586,6 +604,24 @@ class IntxOpTest:
             )
             for dtype in filter(is_int_dtype, _dtypes_of(outputs)):
                 self.assertEqual(dtype, "int64", _describe(inputs, kwargs))
+
+
+# Tests that don't depend on the implementation of the op.
+_SYMBOLIC_ONLY_TESTS = (
+    "test_symbolic_static",
+    "test_symbolic_dynamic",
+    "test_serialization",
+)
+
+
+def _with_backend_agnostic_ops(test):
+    @functools.wraps(test)
+    def wrapper(self, *args, **kwargs):
+        config._set_use_backend_agnostic_ops(True)
+        self.addCleanup(config._set_use_backend_agnostic_ops, False)
+        return test(self, *args, **kwargs)
+
+    return wrapper
 
 
 def _arrays(inputs):

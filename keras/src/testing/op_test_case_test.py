@@ -242,6 +242,20 @@ class OpTestTest(testing.TestCase):
         self.assertAllClose(case.op(X), case.reference_fn(X))
         self.assertAllClose(case.jax_fn(X), np.square(X))
 
+    def test_has_backend_agnostic(self):
+        class Case(SquareTest):
+            has_backend_agnostic = True
+
+            def test_eager(self):
+                self.assertTrue(config._use_backend_agnostic_ops())
+
+        names = methods_of(Case)
+        self.assertIn("test_eager_backend_agnostic", names)
+        self.assertNotIn("test_symbolic_static_backend_agnostic", names)
+        out = outcomes(Case)
+        self.assertIn("failed", out["test_eager"])
+        self.assertEqual(out["test_eager_backend_agnostic"], "passed")
+
     def test_16_bit_outputs_use_their_dtype_tolerance(self):
         case = SquareTest("test_eager")
         inputs = (np.array([27], dtype="int32"),)
